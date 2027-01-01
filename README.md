@@ -146,7 +146,7 @@ kommen immer aus dem Code, sodass Updates automatisch greifen.
 ├── options/                   # Optionsseite (HTML/CSS/JS)
 ├── shared/
 │   └── default-links.js       # Link-Definitionen, Prefs-Logik, URL-Aufbau (geteilt)
-├── tests/                     # node --test tests/*.test.js
+├── tests/                     # automatische Tests, siehe unten
 ├── icons/                     # 16/48/128 px
 ├── screenshots/               # Bilder für die Anleitung
 ├── ANLEITUNG.md               # bebilderte Installations-/Nutzungsanleitung
@@ -156,6 +156,27 @@ kommen immer aus dem Code, sodass Updates automatisch greifen.
 Neue Links hinzufügen: einen Eintrag in [`shared/default-links.js`](shared/default-links.js)
 ergänzen (`id`, `label`, `urlTemplate`). Platzhalter im Template: `{lat}`, `{lon}`,
 `{latAbs}`, `{lonAbs}`, `{latHem}`, `{lonHem}`, `{date}`, `{time}`.
+
+### Tests
+
+Schnelle Tests für Links und Einstellungslogik, ohne weitere Programme und ohne Netz:
+
+```bash
+node --test tests/*.test.js
+```
+
+Tests im echten Browser für Einstellungsseite und Popup:
+
+```bash
+node --test tests/browser/*.test.js
+```
+
+Sie brauchen [Playwright](https://playwright.dev) mit dem dazugehörigen Chromium. Ist
+Playwright an einem anderen Ort installiert, gibt `PLAYWRIGHT_MODULE` den Ordner an;
+`CHROMIUM_PATH` wählt einen anderen Chromium oder „Chrome for Testing“. Die Tests starten
+mit einem leeren Profil, dein eigener Chrome bleibt unberührt. Die Popup-Tests laden die
+echte Seite overpass-turbo.eu und brauchen deshalb Internet. Andere Server sind dabei
+gesperrt; die Antwort des Overpass-Servers ist im Test hinterlegt.
 
 ---
 
