@@ -1,3 +1,8 @@
+/* keep focused rows clear of the sticky save bar */
+html {
+  scroll-padding-bottom: 72px;
+}
+
 body {
   font-family: system-ui, sans-serif;
   max-width: 560px;
@@ -40,18 +45,30 @@ section {
 
 .link-label {
   flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
 }
 
 .link-row button {
   width: 28px;
+  height: 28px;
   cursor: pointer;
 }
 
-#overpass-server {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 6px 8px;
-  font-size: 14px;
+/* always visible, so that the status is not missed below a long list */
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: #fff;
+}
+
+#save-button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 #save-button {
@@ -68,4 +85,21 @@ section {
   margin-left: 12px;
   color: #1e825c;
   font-size: 13px;
+}
+
+#status.error {
+  color: #b3261e;
+}
+
+#status.pending {
+  color: #6b4e00;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

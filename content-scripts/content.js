@@ -1,27 +1,37 @@
 // Isolated-world content script. Watches the DOM for Leaflet result popups
 // on overpass-turbo.eu and appends configurable map-service links to them.
-// OT_DEFAULT_LINKS / otResolveLinks / otReadStoredPrefs come from
+// otResolveLinks / otReadStoredPrefs / otBuildUrl come from
 // shared/default-links.js (loaded before this file).
 (function () {
-  // ---- link configuration (cached, refreshed when the options change) -------
+  // ---- link configuration (loaded up front, refreshed when options change) ---
   let cachedLinks = null;
 
   function loadLinks(callback) {
-    if (cachedLinks) {
-      callback(cachedLinks);
-      return;
+    try {
+      chrome.storage.sync.get({linkPrefs: null, links: null}, (data) => {
+        if (chrome.runtime.lastError) {
+          console.warn("Turbo GeoLinks:", chrome.runtime.lastError.message);
+        } else {
+          cachedLinks = otResolveLinks(otReadStoredPrefs(data));
+        }
+        callback?.(cachedLinks || otResolveLinks(null));
+      });
+    } catch (err) {
+      // The extension was reloaded while this tab stayed open, so chrome.* is
+      // gone. Keep working with what we know instead of showing no links.
+      callback?.(cachedLinks || otResolveLinks(null));
     }
-    chrome.storage.sync.get({linkPrefs: null, links: null}, (data) => {
-      cachedLinks = otResolveLinks(otReadStoredPrefs(data));
-      callback(cachedLinks);
-    });
+  }
+
+  function withLinks(callback) {
+    if (cachedLinks) callback(cachedLinks);
+    else loadLinks(callback);
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "sync" && (changes.linkPrefs || changes.links)) {
-      cachedLinks = null; // force a reload on the next popup
-    }
+    if (area === "sync" && (changes.linkPrefs || changes.links)) loadLinks();
   });
+  loadLinks();
 
   // ---- coordinate extraction -------------------------------------------------
   function getLatLonFromPopup(contentNode) {
@@ -34,7 +44,7 @@
     // fallback: nodes render a "geo:" link directly in the popup text
     const geoLink = contentNode.querySelector('a[href^="geo:"]');
     if (geoLink) {
-      const match = geoLink.getAttribute("href").match(/^geo:(-?[0-9.]+),(-?[0-9.]+)/);
+      const match = geoLink.getAttribute("href").match(/^geo:(-?[0-9.]+(?:e-?[0-9]+)?),(-?[0-9.]+(?:e-?[0-9]+)?)/i);
       if (match) {
         const lat = parseFloat(match[1]);
         const lon = parseFloat(match[2]);
@@ -44,33 +54,7 @@
     return null;
   }
 
-  // ---- URL building ----------------------------------------------------------
-  function pad2(n) {
-    return n < 10 ? `0${n}` : `${n}`;
-  }
-
-  // extra tokens beyond {lat}/{lon}, needed by services with hemisphere-letter
-  // (GeoHack) or current-date/time (SunCalc) URL formats
-  function buildTokens(latlon) {
-    const now = new Date();
-    return {
-      lat: latlon.lat,
-      lon: latlon.lon,
-      latAbs: Math.abs(latlon.lat),
-      lonAbs: Math.abs(latlon.lon),
-      latHem: latlon.lat >= 0 ? "N" : "S",
-      lonHem: latlon.lon >= 0 ? "E" : "W",
-      date: `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())}`,
-      time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`
-    };
-  }
-
-  function fillTemplate(template, tokens) {
-    return template.replace(/{(\w+)}/g, (whole, key) =>
-      Object.prototype.hasOwnProperty.call(tokens, key) ? tokens[key] : whole
-    );
-  }
-
+  // ---- list building ---------------------------------------------------------
   // defense-in-depth: only ever emit http(s) links, even though every template
   // is code-defined and coordinates are parsed as numbers
   function isSafeHttpUrl(url) {
@@ -80,11 +64,10 @@
   function buildLinksList(latlon, links) {
     const list = document.createElement("ul");
     list.className = "ot-extra-links";
-    const tokens = buildTokens(latlon);
     links
       .filter((link) => link.enabled)
       .forEach((link) => {
-        const url = fillTemplate(link.urlTemplate, tokens);
+        const url = otBuildUrl(link.urlTemplate, latlon);
         if (!isSafeHttpUrl(url)) return;
         const li = document.createElement("li");
         const a = document.createElement("a");
@@ -99,18 +82,25 @@
   }
 
   // ---- popup handling --------------------------------------------------------
+  function hasLinks(contentNode) {
+    return contentNode.querySelector(".ot-extra-links") !== null;
+  }
+
   function processPopupContent(contentNode) {
-    if (!contentNode || contentNode.dataset.otProcessed) return;
+    if (hasLinks(contentNode)) return;
 
     const latlon = getLatLonFromPopup(contentNode);
     if (!latlon) return; // no coordinate available (e.g. click on a bare line/polygon edge)
-    contentNode.dataset.otProcessed = "true";
 
-    loadLinks((links) => {
+    withLinks((links) => {
       if (!links.some((link) => link.enabled)) return;
-      // guard against the popup being torn down before storage resolved
-      if (!contentNode.isConnected) return;
+      // guard against the popup being torn down, or already handled by a second
+      // call, before storage resolved
+      if (!contentNode.isConnected || hasLinks(contentNode)) return;
       contentNode.appendChild(buildLinksList(latlon, links));
+      // Leaflet sized and positioned the popup before the list existed;
+      // page-world.js listens for this and lets Leaflet do it again.
+      contentNode.dispatchEvent(new Event("ot-links-added"));
     });
   }
 
@@ -124,9 +114,24 @@
     for (const mutation of mutations) {
       mutation.addedNodes.forEach(scanNode);
     }
+    watchPopupPane();
   });
-  observer.observe(document.body, {childList: true, subtree: true});
 
-  // in case a popup is already open when this script starts running
-  document.querySelectorAll(".leaflet-popup-content").forEach(processPopupContent);
+  // Leaflet puts popups directly into its popup pane. Watching only that pane
+  // avoids being called for every one of the thousands of map elements a large
+  // result adds. Until the pane exists, watch the whole page.
+  let watchingPane = false;
+  function watchPopupPane() {
+    if (watchingPane) return;
+    const pane = document.querySelector(".leaflet-popup-pane");
+    if (!pane) return;
+    watchingPane = true;
+    observer.disconnect();
+    observer.observe(pane, {childList: true});
+    // popups that were already open before the pane was being watched
+    pane.querySelectorAll(".leaflet-popup-content").forEach(processPopupContent);
+  }
+
+  observer.observe(document.body, {childList: true, subtree: true});
+  watchPopupPane();
 })();

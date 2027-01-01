@@ -1,19 +1,37 @@
-.ot-extra-links {
+/* ".leaflet-container" is needed to win over Leaflet's own link and list styles */
+.leaflet-container .ot-extra-links {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  column-gap: 12px;
   margin: 8px 0 0;
-  padding: 8px 0 0;
+  padding: 6px 0 0;
   border-top: 1px solid #ddd;
   list-style: none;
+  white-space: nowrap;
 }
 
-.ot-extra-links li {
-  margin: 2px 0;
+.leaflet-container .ot-extra-links li {
+  margin: 0;
 }
 
-.ot-extra-links a {
-  color: #1e825c;
+.leaflet-container .ot-extra-links a {
+  display: block;
+  line-height: 24px;
+  color: #14573d;
   text-decoration: none;
 }
 
-.ot-extra-links a:hover {
+.leaflet-container .ot-extra-links a:hover {
   text-decoration: underline;
+}
+
+/* macOS hides scrollbars until you scroll; keep this one visible, so that links
+   below the fold of a long popup are not missed */
+.leaflet-popup-scrolled:has(.ot-extra-links)::-webkit-scrollbar {
+  width: 8px;
+}
+
+.leaflet-popup-scrolled:has(.ot-extra-links)::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
 }

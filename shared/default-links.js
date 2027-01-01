@@ -47,7 +47,7 @@ const OT_DEFAULT_LINKS = [
     id: "map_compare",
     label: "Map Compare",
     enabled: true,
-    urlTemplate: "https://mc.bbbike.org/mc/?lon={lon}&lat={lat}&zoom=22&num=3&mt0=mapnik-german&mt1=cyclemap&mt2=bing-hybrid"
+    urlTemplate: "https://mc.bbbike.org/mc/?lon={lon}&lat={lat}&zoom=18&num=3&mt0=mapnik-german&mt1=cyclemap&mt2=esri-satellite"
   },
   {
     id: "satellites_pro",
@@ -133,7 +133,45 @@ function otToPrefs(links) {
 function otReadStoredPrefs(data) {
   if (data && Array.isArray(data.linkPrefs)) return data.linkPrefs;
   if (data && Array.isArray(data.links)) {
-    return data.links.map((link) => ({id: link.id, enabled: link.enabled !== false}));
+    return data.links
+      .filter((link) => link && typeof link.id === "string")
+      .map((link) => ({id: link.id, enabled: link.enabled !== false}));
   }
   return null;
+}
+
+// ---- URL building ------------------------------------------------------------
+
+// Plain decimal notation with at most 7 digits (about 1 cm, OSM's own
+// precision). String(0.0000001) would give "1e-7", which map services reject.
+function otFormatCoordinate(value) {
+  const text = value.toFixed(7).replace(/\.?0+$/, "");
+  return text === "-0" ? "0" : text;
+}
+
+// Leaflet reports longitudes beyond ±180 on repeated copies of the world map.
+function otWrapLongitude(lon) {
+  if (lon >= -180 && lon <= 180) return lon;
+  return ((((lon + 180) % 360) + 360) % 360) - 180;
+}
+
+function otBuildUrl(template, latlon, now = new Date()) {
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const lat = latlon.lat;
+  const lon = otWrapLongitude(latlon.lon);
+  // tokens beyond {lat}/{lon} are needed by services with hemisphere-letter
+  // (GeoHack) or current-date/time (SunCalc) URL formats
+  const tokens = {
+    lat: otFormatCoordinate(lat),
+    lon: otFormatCoordinate(lon),
+    latAbs: otFormatCoordinate(Math.abs(lat)),
+    lonAbs: otFormatCoordinate(Math.abs(lon)),
+    latHem: lat >= 0 ? "N" : "S",
+    lonHem: lon >= 0 ? "E" : "W",
+    date: `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())}`,
+    time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`
+  };
+  return template.replace(/{(\w+)}/g, (whole, key) =>
+    Object.prototype.hasOwnProperty.call(tokens, key) ? tokens[key] : whole
+  );
 }

@@ -2,11 +2,11 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <title>Overpass Turbo Extra Map Links – Optionen</title>
+  <title>Turbo GeoLinks – Optionen</title>
   <link rel="stylesheet" href="options.css" />
 </head>
 <body>
-  <h1>Overpass Turbo Extra Map Links</h1>
+  <h1>Turbo GeoLinks</h1>
 
   <section>
     <h2>Links im Ergebnis-Popup</h2>
@@ -17,8 +17,11 @@
     <ul id="link-list"></ul>
   </section>
 
-  <button id="save-button">Speichern</button>
-  <span id="status" role="status"></span>
+  <div class="save-bar">
+    <button id="save-button" disabled>Speichern</button>
+    <span id="status" role="status"></span>
+  </div>
+  <span id="move-status" class="visually-hidden" role="status"></span>
 
   <script src="../shared/default-links.js"></script>
   <script src="options.js"></script>

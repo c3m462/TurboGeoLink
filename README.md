@@ -8,8 +8,9 @@
 
 Wenn man auf Overpass Turbo einen Treffer (Node/Way/Relation) anklickt, öffnet sich ein
 Leaflet-Popup mit Details zum Objekt. **Turbo GeoLinks** fügt dort unten eine Liste
-zusätzlicher Links ein, die das Objekt in externen Kartendiensten öffnen – zentriert auf
-seine Koordinaten. Praktisch für OSINT-Recherche, Georeferenzierung und Bildverifikation.
+zusätzlicher Links ein, die die Stelle in externen Kartendiensten öffnen: bei Punkten die
+Position des Objekts, bei Flächen und Linien den angeklickten Punkt. Praktisch für
+OSINT-Recherche, Georeferenzierung und Bildverifikation.
 
 <p align="center">
   <img src="screenshots/07-popup-links.png" alt="Zusatzlinks im Popup" width="640">
@@ -58,7 +59,7 @@ Overpass Turbo baut die Ergebnis-Popups mit [Leaflet](https://leafletjs.com/) un
 
 1. **`content-scripts/page-world.js`** läuft im Seiten-Kontext (`"world": "MAIN"`) und
    hängt sich an `L.Popup.prototype.onAdd`. So liest sie die von Leaflet ohnehin
-   berechnete Popup-Koordinate aus (Node-Position, Way-/Relation-Center oder der
+   berechnete Popup-Koordinate aus (Node-Position, bei Ways/Relations der
    angeklickte Punkt) und hinterlegt sie als `data-`Attribut am Popup-Element.
 2. **`content-scripts/content.js`** läuft im isolierten Content-Script-Kontext, beobachtet
    per `MutationObserver` neue Popups, liest die Koordinate (primär aus dem `data-`Attribut,
@@ -106,7 +107,7 @@ Kurzfassung (Chrome / Edge / Brave, ab Version 111):
    ```
 
 2. Auf einen Treffer auf der Karte klicken → im Popup erscheinen unten die Zusatzlinks.
-3. Ein Klick öffnet den jeweiligen Dienst in einem neuen Tab, zentriert auf das Objekt.
+3. Ein Klick öffnet den jeweiligen Dienst in einem neuen Tab, zentriert auf diese Stelle.
 
 ### Optionen
 
@@ -144,7 +145,8 @@ kommen immer aus dem Code, sodass Updates automatisch greifen.
 │   └── content.css
 ├── options/                   # Optionsseite (HTML/CSS/JS)
 ├── shared/
-│   └── default-links.js       # Link-Definitionen + Prefs-Logik (geteilt)
+│   └── default-links.js       # Link-Definitionen, Prefs-Logik, URL-Aufbau (geteilt)
+├── tests/                     # node --test tests/*.test.js
 ├── icons/                     # 16/48/128 px
 ├── screenshots/               # Bilder für die Anleitung
 ├── ANLEITUNG.md               # bebilderte Installations-/Nutzungsanleitung

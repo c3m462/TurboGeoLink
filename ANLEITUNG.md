@@ -24,8 +24,9 @@ Klicke oben links auf die Schaltfläche **„Entpackte Erweiterung laden"**.
 ![Entpackte Erweiterung laden](screenshots/02-entpackte-laden.png)
 
 ### Schritt 3: Ordner auswählen
-Wähle im Dateidialog den Ordner **`overpass-turbo-extra-links`** aus (den Ordner, der
-diese Anleitung und die Datei `manifest.json` enthält) und bestätige.
+Wähle im Dateidialog den Ordner aus, der diese Anleitung und die Datei `manifest.json`
+enthält, und bestätige. Nach einem Download von GitHub heißt er **`TurboGeoLink`** oder
+**`TurboGeoLink-main`**.
 
 ![Ordner auswählen](screenshots/03-ordner-waehlen.png)
 
@@ -67,7 +68,8 @@ out skel qt;
 ### Schritt 7: Treffer anklicken → Zusatzlinks erscheinen
 Klicke auf der Karte auf einen Treffer (z. B. eine Bank oder ein Gebäude). Im sich
 öffnenden Popup erscheinen **unten die zusätzlichen Links**. Ein Klick öffnet den
-jeweiligen Kartendienst in einem neuen Tab – zentriert auf die Koordinaten des Objekts.
+jeweiligen Kartendienst in einem neuen Tab – bei Punkten an der Position des Objekts, bei
+Flächen und Linien an der angeklickten Stelle.
 
 ![Zusatzlinks im Popup](screenshots/07-popup-links.png)
 
@@ -88,12 +90,13 @@ Auf der Optionsseite kannst du:
 - **Es erscheinen keine Zusatzlinks im Popup:** Öffne die Entwicklertools mit `F12`,
   wechsle auf den Reiter **„Console"** und prüfe auf Fehlermeldungen. Häufig hilft es,
   die Seite einmal neu zu laden (`F5`), nachdem die Erweiterung installiert wurde.
-- **Bei Ways/Relations fehlen die Links:** Für Flächen/Linien werden die Center- bzw.
-  Klick-Koordinaten verwendet. Klicke möglichst auf den markierten Mittelpunkt des Objekts.
+- **Welche Stelle öffnen die Links bei Flächen und Linien (Ways/Relations)?** Genau den
+  Punkt, den du angeklickt hast, nicht den Mittelpunkt des Objekts. Klicke also direkt auf
+  die Stelle, die dich interessiert.
 - **Nach einem Update fehlen neue Dienste in den Optionen:** Neue Links werden automatisch
   ergänzt; bereits gespeicherte Reihenfolge und Ein/Aus-Zustände bleiben erhalten.
 - **Änderungen am Code übernehmen:** Auf `chrome://extensions` bei der Kachel auf das
-  **Aktualisieren-Symbol (↻)** klicken.
+  **Aktualisieren-Symbol (↻)** klicken und danach offene Overpass-Turbo-Tabs neu laden (`F5`).
 
 ---
 

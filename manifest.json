@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Turbo GeoLinks",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Fügt im Overpass-Turbo-Ergebnis-Popup zusätzliche Links zu Kartendiensten und OSINT-Geolokalisierungs-Tools (Google Maps, Google StreetView, Google Earth, Bing Maps, Yandex Maps/StreetView, InstantStreetView, Dual Maps, Map Channels, Map Compare, Satellites Pro, Mapillary, GeoHack, SunCalc, Wikimapia) ein. Arbeitet rein clientseitig über das bereits gerenderte Popup und ist deshalb unabhängig vom verwendeten Overpass-API-Server. Entwickelt von CY.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
